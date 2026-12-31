@@ -191,7 +191,7 @@ h3{margin:4px 0 0;font-weight:400;font-size:21px}
   <button class="big" id="resumeBtn" hidden></button>
   <div id="games"></div>
   <div class="mfoot"><button class="soft" id="menuLv">영어 1단계</button><button class="soft" id="menuBook">회화 책</button></div>
-  <p id="ver">12월 31일 2판</p>
+  <p id="ver">12월 31일 3판</p>
 </div>
 
 <canvas id="aItem" width="150" height="150" role="button" hidden></canvas>
@@ -320,6 +320,10 @@ h3{margin:4px 0 0;font-weight:400;font-size:21px}
 'use strict';
 let Arc=null;            // 놀이터(arcade.js)가 채움. 못 불러와도 꿀떡뱀은 그대로 됨
 const $=id=>document.getElementById(id), TAU=Math.PI*2;
+/* 사파리(WebKit)는 캔버스 글자 크기가 조금만 달라도 글꼴을 새로 만들어 버리지 않음. 크기가 매 순간 바뀌면 메모리가 몇 분 만에 1GB를 넘어 페이지가 꺼짐.
+   그래서 모든 캔버스 글자 크기를 정해진 몇 가지로 맞춤 */
+{const P=CanvasRenderingContext2D.prototype,D=Object.getOwnPropertyDescriptor(P,'font');
+Object.defineProperty(P,'font',{configurable:true,get:D.get,set(v){D.set.call(this,v.replace(/([\d.]+)px/,(_,n)=>(n<8?8:n<32?Math.round(n):n<64?Math.round(n/4)*4:Math.round(n/12)*12)+'px'))}})}
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const INK='#3a1f3d', calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -1939,19 +1943,19 @@ slowmo-=real;const dt=slowmo>0?real*.35:real;if(!locked)music();
 }
 goHome();readT();tick();cam.z=Math.sqrt(W*H)/620;requestAnimationFrame(loop);
 </script>
-<script src="games-data.js?v=2"></script>
-<script src="flags.js?v=2"></script>
-<script src="arcade.js?v=2"></script>
-<script src="arcade2.js?v=2"></script>
-<script src="game-shop.js?v=2"></script>
-<script src="game-pop.js?v=2"></script>
-<script src="game-frog.js?v=2"></script>
-<script src="game-pairs.js?v=2"></script>
-<script src="game-brick.js?v=2"></script>
-<script src="game-jelly.js?v=2"></script>
-<script src="game-castle.js?v=2"></script>
-<script src="game-planet.js?v=2"></script>
-<script src="game-dodge.js?v=2"></script>
+<script src="games-data.js?v=3"></script>
+<script src="flags.js?v=3"></script>
+<script src="arcade.js?v=3"></script>
+<script src="arcade2.js?v=3"></script>
+<script src="game-shop.js?v=3"></script>
+<script src="game-pop.js?v=3"></script>
+<script src="game-frog.js?v=3"></script>
+<script src="game-pairs.js?v=3"></script>
+<script src="game-brick.js?v=3"></script>
+<script src="game-jelly.js?v=3"></script>
+<script src="game-castle.js?v=3"></script>
+<script src="game-planet.js?v=3"></script>
+<script src="game-dodge.js?v=3"></script>
 <script>if(Arc)Arc.menu();resumeShow()</script>
 </body>
 </html>

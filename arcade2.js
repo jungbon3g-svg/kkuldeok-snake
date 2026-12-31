@@ -63,7 +63,7 @@ const spaceAsk=p=>`Where is ${p==='Space rock'?'the space rock':['Moon','Sun'].i
  const A=Arc,box=(id,html)=>{const d=document.createElement('div');d.className='sheet';d.id=id;d.hidden=true;d.innerHTML=`<div class="card">${html}</div>`;$('aPick').after(d)};
  box('qz',`<p id="qzT"></p><div id="qzQ"><button id="qzHear" aria-label="다시 듣기">${$('aHear').innerHTML}</button><b id="qzE" lang="en"></b></div><p id="qzK"></p><div id="qzP"></div><div id="qzO" lang="en"></div><p id="qzN" role="status"></p><div id="qzB"><button class="soft" id="qzMic"></button><button class="big" id="qzGo">계속</button></div>`);
  box('cd',`<h2 id="cdT"></h2><p id="cdS"></p><div id="cdL"></div><button class="quit" id="cdX">다른 게임 고르기</button>`);
- const wordPic=(w,n=130)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.lineJoin=g.lineCap='round';A.pic(g,w,n/2,n/2,n*.92);return c};
+ const wordPic=(w,n=130)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.lineJoin=g.lineCap='round';A.pic(g,w,n/2,n/2,n*.92);return temp(c)};
  function make(space){
   const l=LV();
   if(space){if(!l){const p=pick(PLN.slice(1)),o=mix([p,...some(PLN.slice(1),2,p)]);return{t:spaceAsk(p[0]),k:p[1]+'을(를) 찾아요',ans:p[0],say:p[0]+'.',opts:o.map(q=>q[0]),pics:o.map(q=>planetPic(PLN.indexOf(q)))}}
@@ -97,7 +97,7 @@ const spaceAsk=p=>`Where is ${p==='Space rock'?'the space rock':['Moon','Sun'].i
  /* 카드 고르기: [{pic,en,ko,tag,say,off}] */
  A.cards=(title,sub,list,cb,quit)=>{mode='arcwait';A.noSay();if(A.game&&A.game.rest)A.game.rest();$('cdT').textContent=title;$('cdS').textContent=sub||'';show('cdS',!!sub);show('cdX',!!quit);$('cdX').onclick=()=>A.menu();$('cdL').className='';
   const t0=performance.now();
-  $('cdL').replaceChildren(...list.map((c,i)=>{const b=document.createElement('button'),k=document.createElement('canvas'),d=document.createElement('span'),e=document.createElement('b'),s=document.createElement('small');k.width=k.height=100;k.getContext('2d').drawImage(c.pic,0,0,100,100);e.textContent=c.en;e.lang='en';s.textContent=c.ko;d.append(e,s);b.append(k,d);if(c.tag){const g=document.createElement('i');g.textContent=c.tag;b.append(g)}b.disabled=!!c.off;b.onclick=()=>{if(performance.now()-t0<350)return;show('cd',false);mode='arc';sfx.item();if(c.say)voice(c.say);cb(i)};return b}));show('cd',true)};
+  $('cdL').replaceChildren(...list.map((c,i)=>{const b=document.createElement('button'),k=document.createElement('canvas'),d=document.createElement('span'),e=document.createElement('b'),s=document.createElement('small');temp(k);k.width=k.height=100;k.getContext('2d').drawImage(c.pic,0,0,100,100);e.textContent=c.en;e.lang='en';s.textContent=c.ko;d.append(e,s);b.append(k,d);if(c.tag){const g=document.createElement('i');g.textContent=c.tag;b.append(g)}b.disabled=!!c.off;b.onclick=()=>{if(performance.now()-t0<350)return;show('cd',false);mode='arc';sfx.item();if(c.say)voice(c.say);cb(i)};return b}));show('cd',true)};
  /* 단계 고르기. 깬 단계까지 열리고 별이 남음 */
  const rec=()=>save.gx=save.gx||{};
  A.open=id=>rec()[id]||1;A.done=(id,s,st,max)=>{const g=rec();g[id]=Math.max(g[id]||1,Math.min(max,s+1));const k=id+'_s',m=g[k]=g[k]||{};m[s]=Math.max(m[s]||0,st);store()};

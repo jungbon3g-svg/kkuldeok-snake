@@ -25,8 +25,8 @@ Arc=(()=>{
   A.menu=()=>{
     A.stop();goHome();show('home',false);mode='menu';paint();
     const l=[{id:'snake',name:'꿀떡뱀',desc:'먹고 커져서 보스를 이겨요',icon:snakeIcon,go:()=>{show('menu',false);goHome()}},...GAMES.map(q=>({...q,go:()=>gate(()=>A.start(q))}))];
-    $('games').replaceChildren(...l.map(q=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=360;c.height=220;const g=c.getContext('2d');g.lineJoin=g.lineCap='round';q.icon(g,360,220);const n=document.createElement('b');n.textContent=q.name;const d=document.createElement('small');d.textContent=q.desc;b.dataset.game=q.id;b.append(c,n,d);b.onclick=()=>{wake();sfx.pop();q.go()};return b}));
-    $('menuCoin').textContent=save.coins;$('menuLv').textContent=`영어 ${LV()+1}단계`;show('menu',true);$('menu').scrollTop=0;tick();
+    $('games').replaceChildren(...l.map(q=>{const b=document.createElement('button'),c=shopPic('g'+q.id,360,220,g=>{g.lineJoin=g.lineCap='round';q.icon(g,360,220)});const n=document.createElement('b');n.textContent=q.name;const d=document.createElement('small');d.textContent=q.desc;b.dataset.game=q.id;b.append(c,n,d);b.onclick=()=>{wake();sfx.pop();q.go()};return b}));
+    $('menuCoin').textContent=save.coins;$('menuLv').textContent=`영어 ${LV()+1}단계`;show('menu',true);$('menu').scrollTop=0;show('resumeBtn',!!resumeRun);if(resumeRun)$('resumeBtn').textContent=`꿀떡뱀 이어 하기 (크기 ${resumeRun.lv})`;tick();
   };
   A.stop=()=>{A.clearItem();A.unhear();hush();if(A.game&&A.game.end)A.game.end();A.on=false;A.game=null;show('arc',false);show('aOver',false);show('aPick',false);for(const i of['qz','cd'])if($(i))show(i,false)};
   A.start=q=>{

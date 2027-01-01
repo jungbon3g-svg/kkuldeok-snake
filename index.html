@@ -191,7 +191,7 @@ h3{margin:4px 0 0;font-weight:400;font-size:21px}
   <button class="big" id="resumeBtn" hidden></button>
   <div id="games"></div>
   <div class="mfoot"><button class="soft" id="menuLv">영어 1단계</button><button class="soft" id="menuBook">회화 책</button></div>
-  <p id="ver">1월 1일 1판</p>
+  <p id="ver">1월 1일 2판</p>
 </div>
 
 <canvas id="aItem" width="150" height="150" role="button" hidden></canvas>
@@ -524,7 +524,7 @@ const FAN=sprite(240,g=>{
 });
 
 /* ---------- 게임 상태 ---------- */
-const R=1900,ROUND=120;               // 둥근 놀이판 반지름, 한 판(초)
+const R0=1900,ROUND=120;let R=R0;               // 둥근 놀이판 반지름, 한 판(초)
 /* 상대 뱀은 모두 이 기기 안의 컴퓨터가 움직임 */
 let mode='home',snakes=[],foods=[],items=[],fans=[],bits=[],texts=[];
 let me=null,boss=null,tLeft=ROUND,kills=0,clock=0,endT=-1,won=false,cam={x:0,y:0,z:1},shake=0;
@@ -537,9 +537,16 @@ fillMis();
 function track(id,n=1){const m=save.mis.find(q=>q.id===id);if(!m)return;const g=MIS[id][1],was=m.n;m.n=Math.min(g,m.n+n);if(was<g&&m.n>=g&&mode==='play'){sfx.item();say('할 일 완료! '+MIS[id][0],1.8)}}
 const bossLevel=()=>100+(save.stage-1)*35;
 /* 커질수록 천천히 자람. 이무기는 자라지 않음 */
-const grow=(s,g)=>{if(s===boss)return;s.lv+=g*Math.min(1,bossLevel()*.4/s.lv);if(s!==me)s.lv=Math.min(s.lv,Math.max(12,bossLevel()*.95))};
-const radius=lv=>9+2.3*Math.sqrt(Math.min(lv,1600));
-const segCount=lv=>Math.round(9+Math.min(46,Math.sqrt(lv)*2.1));
+const crowd=()=>{let n=0;for(const q of snakes)if(q!==me&&q!==boss&&q.lv>me.lv)n++;return n},BIGMAX=3;   // 나보다 큰 상대는 세 마리까지만
+const grow=(s,g)=>{if(s===boss)return;const was=s.lv;s.lv+=g*Math.min(1,bossLevel()*.4/s.lv);if(s!==me&&me&&!M&&me.lv>60&&was<=me.lv&&s.lv>me.lv&&crowd()>BIGMAX)s.lv=was;if(s!==me)s.lv=Math.min(s.lv,Math.max(12,bossLevel()*.95))};
+/* 크기 100까지는 눈에 띄게 자라고, 그 뒤로는 숫자와 힘만 계속 오르고 몸은 조금씩만 커짐 */
+const late=lv=>Math.log(Math.min(lv,6000)/100);
+const radius=lv=>lv<=100?9+2.3*Math.sqrt(lv):32+6.5*late(lv);
+const segCount=lv=>Math.round(lv<=100?9+Math.sqrt(lv)*2.1:30+5*late(lv));
+/* 내 뱀이 커지면 맵도 함께 넓어짐(한 판 안에서는 줄지 않음) */
+const roomy=lv=>R0+750*clamp(Math.log(Math.max(lv,100)/100)/Math.log(16),0,1),area=()=>(R/R0)**2;
+const inProp=(q,a=rand(0,TAU))=>props.push({x:Math.cos(a)*q,y:Math.sin(a)*q,s:rand(.7,1.15)});
+function widen(dt){const w=roomy(me.lv);if(R>=w)return;R=Math.min(w,R+110*dt);while(props.length<70*area())inProp(R-rand(90,240))}
 
 class Snake{
   constructor(x,y,lv,look,name){
@@ -548,7 +555,7 @@ class Snake{
     for(let i=0;i<segCount(lv);i++)this.seg.push({x:x-Math.cos(this.a)*i*this.r*.8,y:y-Math.sin(this.a)*i*this.r*.8});
   }
   move(dt){
-    this.r+=(radius(this.lv)*(this.giant>0?1.4:1)-this.r)*Math.min(1,dt*6);
+    this.r+=(radius(this.lv)*(this.giant>0?1.35:this.kind?1.15:1)-this.r)*Math.min(1,dt*6);
     let d=((this.want-this.a+Math.PI)%TAU+TAU)%TAU-Math.PI;
     const turn=6.2/(1+this.r/75)*dt;this.a+=clamp(d,-turn,turn);
     const v=(175+this.r*1.5)*this.speedK*(this.boost?1.65:1)*(this.fanT>0?1.7:1)*(this.slow>0?.55:1)*(this.zap>0?.03:1);this.vx=Math.cos(this.a)*v;this.vy=Math.sin(this.a)*v;
@@ -569,6 +576,7 @@ function chat(s,k,p=1){if(s.talkCd>0||s===me||s===boss||Math.random()>p)return;s
 function addBot(first){
   const base=me?me.lv:20,k=Math.random();
   let lv=base*(boss?rand(.3,.7):k<.7?rand(.3,.8):k<.84?rand(.8,1.1):rand(1.25,1.8));
+  if(me&&me.lv>60&&lv>base&&crowd()>=BIGMAX)lv=base*rand(.3,.8);
   lv=clamp(lv,2,Math.max(12,bossLevel()*.9));
   const[x,y]=spot(first?520:950);
   // 잡아먹힌 상대가 같은 이름으로 다시 들어오기도 함
@@ -583,9 +591,9 @@ function reset(){
   const cl=career().l,u=save.up;
   me=new Snake(0,0,startSize(),SKINS[save.skin],'나');me.speedK=1+u[1]*.02;me.safe=3;
   me.pow=(1+(cl-1)*.03)*(1+u[3]*.12);me.hearts=3+u[4]+(pal(2)?1:0);me.eat=(1+u[5]*.06)*(pal(0)?1.1:1);me.revive=u[16];if(pal(5))me.speedK*=1.06;me.long=1+u[11]*.1;me.pals=save.team.map(()=>({x:0,y:0,cd:rand(2,4)}));me.tank=1+u[6]*.12;me.shield=u[7];me.dmg=0;
-  snakes.push(me);
-  for(let i=0;i<330;i++)addFood();
-  props=[];for(let i=0;i<70;i++){const a=rand(0,TAU),q=Math.sqrt(Math.random())*(R-90);props.push({x:Math.cos(a)*q,y:Math.sin(a)*q,s:rand(.7,1.15)})}
+  snakes.push(me);R=rule==='adv'?roomy(me.lv):R0;
+  for(let i=0;i<330*area()**.75;i++)addFood();
+  props=[];for(let i=0;i<70*area();i++)inProp(Math.sqrt(Math.random())*(R-90));
   amb=Array.from({length:calm?0:34},()=>({x:Math.random(),y:Math.random(),p:rand(0,TAU),s:rand(.6,1.4)}));
   if(rule!=='adv'){miniSetup();cam.x=me.x;cam.y=me.y;return}
   for(let i=0;i<14;i++)addBot(true);
@@ -855,7 +863,7 @@ function step(dt){
     streakT-=dt;wrapCd-=dt;palStep(dt);
     if(M){miniStep(dt);if(tLeft<=0&&endT<0){won=true;endT=1;sfx.win();say('끝!',1)}}
     else{if(wrapCd<=0)wrap();if(before>0&&tLeft<=0){openPicks();return}}
-    if(boss&&!boss.dead)bossThink(dt);
+    if(!M)widen(dt);if(boss&&!boss.dead)bossThink(dt);
     moveShots(dt);
   }else if(mode==='home'){me.want=me.a+.9;me.lv=60}
   for(const s of snakes){if(s!==me&&s!==boss){s.think-=dt;if(s.think<=0)think(s);
@@ -879,7 +887,7 @@ function step(dt){
       if(mg&&d<mg*mg){const l=Math.sqrt(d);f.x+=dx/l*560*dt;f.y+=dy/l*560*dt}
     }
   }
-  foods=foods.filter(f=>!f.eaten);if(!M)while(foods.length<330)addFood();
+  foods=foods.filter(f=>!f.eaten);if(!M)while(foods.length<330*area()**.75)addFood();
   for(const f of flies){let near=null,nd=190;for(const s of snakes){const d=Math.hypot(f.x-s.x,f.y-s.y)-s.r;if(d<nd){nd=d;near=s}}
     if(near)f.a=Math.atan2(f.y-near.y,f.x-near.x)+Math.sin(clock*9)*.5;else if(Math.random()<dt*2)f.a+=rand(-1,1);const v=near?(near===me&&pal(4)?70:235):60;f.x+=Math.cos(f.a)*v*dt;f.y+=Math.sin(f.a)*v*dt;const l=Math.hypot(f.x,f.y);if(l>R-50){f.x*=(R-50)/l;f.y*=(R-50)/l;f.a+=1.6}
     if(near&&nd<16){grow(near,(3+near.lv*.05)*(near===me?1:.4));if(near===me&&mode==='play'){track('fly');bonus++;sfx.item();pop(f.x,f.y-20,'반짝!',.9);eng('fly',2.6)}puff(f.x,f.y,'#ffe58a',12,220);[f.x,f.y]=spot(700)}}
@@ -1005,7 +1013,7 @@ function drawMiniOver(g,vis){
 function draw(dt){
   topDog=null;if(mode!=='home'&&!M&&!boss)for(const s of snakes)if(!topDog||s.lv>topDog.lv)topDog=s;
   const f=killer&&me.dead?killer:me,home=mode==='home';
-  const z=Math.sqrt(W*H)/(home?(W>H&&H<520?800:620):(boss?840:M?700:540)+f.r*11+(me.far>0?330:0));
+  const z=Math.sqrt(W*H)/(home?(W>H&&H<520?800:620):(boss?840:M?700:540)+f.r*11+(M?0:(R-R0)*.35)+(me.far>0?330:0));
   cam.z+=(z-cam.z)*Math.min(1,dt*2.5);
   if(home){cam.x=0;cam.y=H>W?20:0;const low=W>H&&H<520;if(low){cam.x=W*.2/cam.z;cam.y=-H*.22/cam.z}const c=me.seg[Math.min(14,me.seg.length-1)];cam.x+=(me.x+c.x)/2;cam.y+=(me.y+c.y)/2}
   else{const k=1-Math.exp(-dt*9);cam.x+=(f.x-cam.x)*k;cam.y+=(f.y-cam.y)*k}
@@ -1943,19 +1951,19 @@ slowmo-=real;const dt=slowmo>0?real*.35:real;if(!locked)music();
 }
 goHome();readT();tick();cam.z=Math.sqrt(W*H)/620;requestAnimationFrame(loop);
 </script>
-<script src="games-data.js?v=4"></script>
-<script src="flags.js?v=4"></script>
-<script src="arcade.js?v=4"></script>
-<script src="arcade2.js?v=4"></script>
-<script src="game-shop.js?v=4"></script>
-<script src="game-pop.js?v=4"></script>
-<script src="game-frog.js?v=4"></script>
-<script src="game-pairs.js?v=4"></script>
-<script src="game-brick.js?v=4"></script>
-<script src="game-jelly.js?v=4"></script>
-<script src="game-castle.js?v=4"></script>
-<script src="game-planet.js?v=4"></script>
-<script src="game-dodge.js?v=4"></script>
+<script src="games-data.js?v=5"></script>
+<script src="flags.js?v=5"></script>
+<script src="arcade.js?v=5"></script>
+<script src="arcade2.js?v=5"></script>
+<script src="game-shop.js?v=5"></script>
+<script src="game-pop.js?v=5"></script>
+<script src="game-frog.js?v=5"></script>
+<script src="game-pairs.js?v=5"></script>
+<script src="game-brick.js?v=5"></script>
+<script src="game-jelly.js?v=5"></script>
+<script src="game-castle.js?v=5"></script>
+<script src="game-planet.js?v=5"></script>
+<script src="game-dodge.js?v=5"></script>
 <script>if(Arc)Arc.menu();resumeShow()</script>
 </body>
 </html>
